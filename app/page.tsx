@@ -1,69 +1,98 @@
-import Image from "next/image";
+
+"use client";
+
+import { useEffect, useRef } from "react";
+
+const colors = ["#15ecc5", "#2a65d2", "#f47fb4"];
+
+const links = [
+  ["Home", "/"],
+  ["About", "/about"],
+  ["Projects", "/projects"],
+  ["Contact Me", "/contact"],
+];
+
+const section = "flex min-h-screen flex-col items-center justify-center px-6 py-20";
 
 export default function Home() {
+  //Create a ref to the canvas element
+  const ref = useRef<HTMLCanvasElement>(null);
+//Use useEffect to run the animation code after the component mounts
+  useEffect(() => {
+    const canvas = ref.current!;
+    const ctx = canvas.getContext("2d")!;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let frame = 0;
+
+    const draw = (time: number) => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const t = time * 0.00055; // speed of waves
+      for (let i = 0; i < 25; i++) { // number of lines
+        ctx.beginPath();
+        for (let x = 0; x <= canvas.width + 10; x += 10) {
+          const y =
+            canvas.height * (0.45 + i * 0.032) +
+            Math.sin(x * 0.006 + t + i * 0.35) * 45 +
+            Math.sin(x * 0.0023 - t * 1.4 + i * 0.2) * 55;
+            //Uses sin(x*C+-t)*A to create different waves without overlapping. C controls the frequency, t controls the speed, and A controls the amplitude.
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = colors[i % colors.length];
+        ctx.globalAlpha = 0.35;
+        ctx.stroke();
+      }
+      if (!still) frame = requestAnimationFrame(draw);
+    };
+    //Resize the canvas to fill the window and restart the animation
+    const resize = () => {
+      canvas.width = innerWidth;
+      canvas.height = innerHeight;
+      cancelAnimationFrame(frame);
+      draw(performance.now());
+    };
+    //Add event listener for window resize and call the resize function
+    addEventListener("resize", resize);
+    resize();
+    return () => {
+      removeEventListener("resize", resize);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
+    // Renders the canvas and the navigation bar
+    <div className="relative isolate bg-[#101a3a] text-center text-[#f2f5ff]">
+      <style>{"html { scroll-behavior: smooth; }"}</style>
+      <canvas ref={ref} aria-hidden="true" className="fixed inset-0 -z-10" />
+    
+      <nav className="fixed inset-x-0 top-0 z-10 flex flex-wrap justify-center gap-x-8 gap-y-2 bg-[#101a3a]/80 px-4 py-4 font-bold backdrop-blur">
+        {links.map(([label, href]) => (
+          <a key={href} href={href} className="hover:text-[#15ecc5]">
+            {label}
           </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        ))}
+      </nav>
+
+      <section id="home" className={section}>
+        <div
+          role="img"
+          aria-label="Brandon Peters"
+          className="relative flex h-[180px] w-[180px] items-center justify-center overflow-hidden rounded-full border-4 border-[#15ecc5] bg-[#1d2b5c] text-6xl font-bold">
+          BP
+          <div
+            className="absolute inset-0 bg-cover bg-center"
+            style={{ backgroundImage: "url(/images/BPETERS.jpg)" }}/>
         </div>
-      </main>
+        <h1 className="mt-6 text-5xl font-bold sm:text-8xl">Brandon Peters</h1>
+        <p className="mt-3 mb-8 text-2xl text-[#b9c4ee]">Software Engineer</p>
+        <a
+          href="https://github.com/brandon0230"
+          className="rounded-full bg-[#f2f5ff] px-6 py-3 font-bold text-[#101a3a] hover:bg-[#15ecc5]"
+        >
+          View my GitHub
+        </a>
+      </section>
     </div>
   );
 }
